@@ -1,0 +1,161 @@
+@prefix mshape: <https://linked.cm/shape/motion/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix motion: <https://linked.cm/ont/motion/> .
+@prefix mtoken: <https://linked.cm/ont/motion/record-token/> .
+@prefix dtoken: <https://linked.cm/ont/motion/trigger-detail-token/> .
+@prefix mloop: <https://linked.cm/ont/motion/loop/> .
+@prefix mreduced: <https://linked.cm/ont/motion/reduced/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The motion record's closed lists.
+#
+# TOKENS: the words five record fields store (`motion:trigger`, `motion:axis`,
+# `motion:interpolation`, `motion:tweenPreset`, `motion:provenance`), which
+# the record's shapes hold as `sh:in`. A host's own declarations say what
+# each token MEANS to it (its name, the state a trigger moves into) and must
+# name exactly these, no more and no fewer (`recordTokenDisagreements`). The
+# tokens are what saved records hold, so they never change.
+#
+# LOOPS and REDUCED BEHAVIOURS: what `motion:loop` and `motion:reduced` name
+# by IRI, with what each does. A host gives them their words.
+#
+# Every member names its earlier IRI (`dcterms:replaces`); a saved record
+# that holds one is migrated to the IRI here.
+
+# ── motion:trigger — what starts a timeline ─────────────────────────────────
+mtoken:trigger-on-load a motion:MotionRecordToken ; sh:order 1 ; motion:recordField motion:trigger ; motion:recordToken "on-load" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/trigger-on-load> .
+mtoken:trigger-on-enter-viewport a motion:MotionRecordToken ; sh:order 2 ; motion:recordField motion:trigger ; motion:recordToken "on-enter-viewport" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/trigger-on-enter-viewport> .
+mtoken:trigger-on-hover a motion:MotionRecordToken ; sh:order 3 ; motion:recordField motion:trigger ; motion:recordToken "on-hover" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/trigger-on-hover> .
+mtoken:trigger-on-focus a motion:MotionRecordToken ; sh:order 4 ; motion:recordField motion:trigger ; motion:recordToken "on-focus" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/trigger-on-focus> .
+mtoken:trigger-on-press a motion:MotionRecordToken ; sh:order 5 ; motion:recordField motion:trigger ; motion:recordToken "on-press" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/trigger-on-press> .
+# "on-event": the timeline's trigger detail says what starts it. Added after
+# hosts were written, so a host that does not offer it need not declare it.
+mtoken:trigger-on-event a motion:MotionRecordToken ; sh:order 6 ; motion:recordField motion:trigger ; motion:recordToken "on-event" ;
+  motion:hostMayOmit true .
+
+# ── motion:axis — what a timeline's position runs on ────────────────────────
+mtoken:axis-time a motion:MotionRecordToken ; sh:order 1 ; motion:recordField motion:axis ; motion:recordToken "time" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/axis-time> .
+mtoken:axis-scroll a motion:MotionRecordToken ; sh:order 2 ; motion:recordField motion:axis ; motion:recordToken "scroll" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/axis-scroll> .
+
+# ── motion:interpolation — a segment's family ───────────────────────────────
+mtoken:interpolation-tween a motion:MotionRecordToken ; sh:order 1 ; motion:recordField motion:interpolation ; motion:recordToken "tween" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/interpolation-tween> .
+mtoken:interpolation-spring a motion:MotionRecordToken ; sh:order 2 ; motion:recordField motion:interpolation ; motion:recordToken "spring" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/interpolation-spring> .
+
+# ── motion:tweenPreset — the older tween role ───────────────────────────────
+mtoken:tween-role-instant a motion:MotionRecordToken ; sh:order 1 ; motion:recordField motion:tweenPreset ; motion:recordToken "instant" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/tween-role-instant> .
+mtoken:tween-role-snappy a motion:MotionRecordToken ; sh:order 2 ; motion:recordField motion:tweenPreset ; motion:recordToken "snappy" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/tween-role-snappy> .
+mtoken:tween-role-gentle a motion:MotionRecordToken ; sh:order 3 ; motion:recordField motion:tweenPreset ; motion:recordToken "gentle" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/tween-role-gentle> .
+
+# ── motion:provenance — who made a keyframe ─────────────────────────────────
+mtoken:provenance-human a motion:MotionRecordToken ; sh:order 1 ; motion:recordField motion:provenance ; motion:recordToken "human" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/provenance-human> .
+mtoken:provenance-ai a motion:MotionRecordToken ; sh:order 2 ; motion:recordField motion:provenance ; motion:recordToken "ai" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/provenance-ai> .
+mtoken:provenance-catalog a motion:MotionRecordToken ; sh:order 3 ; motion:recordField motion:provenance ; motion:recordToken "catalog" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/provenance-catalog> .
+mtoken:provenance-imported a motion:MotionRecordToken ; sh:order 4 ; motion:recordField motion:provenance ; motion:recordToken "imported" ;
+  dcterms:replaces <https://id.linked.cm/motion/record-token/provenance-imported> .
+
+# ── motion:loop — how a timeline repeats; absent, it plays once ─────────────
+mloop:loop a motion:MotionLoop ; sh:order 1 ; motion:iterationCount "infinite" ; motion:direction "normal" ;
+  dcterms:replaces <https://id.linked.cm/motion/loop/loop> .
+mloop:back-and-forth a motion:MotionLoop ; sh:order 2 ; motion:iterationCount "infinite" ; motion:direction "alternate" ;
+  dcterms:replaces <https://id.linked.cm/motion/loop/back-and-forth> .
+mloop:once a motion:MotionLoop ; sh:order 3 ; motion:iterationCount "1" ; motion:direction "normal" ;
+  dcterms:replaces <https://id.linked.cm/motion/loop/once> .
+
+# ── motion:reduced — what reduced motion does ───────────────────────────────
+# Same: the same end state, no movement on the way. Fade only: what the host
+# says keeps moving still moves. Instant: everything lands at once.
+# Suppress: plays as authored, and only with a signature
+# (`motion:reducedSignature`), because suppressing it is a signature, not a
+# dismissal.
+mreduced:same a motion:ReducedMotionBehaviour ; sh:order 1 ;
+  dcterms:replaces <https://id.linked.cm/motion/reduced/same> .
+mreduced:fade-only a motion:ReducedMotionBehaviour ; sh:order 2 ;
+  dcterms:replaces <https://id.linked.cm/motion/reduced/fade-only> .
+mreduced:instant a motion:ReducedMotionBehaviour ; sh:order 3 ;
+  dcterms:replaces <https://id.linked.cm/motion/reduced/instant> .
+mreduced:suppress a motion:ReducedMotionBehaviour ; sh:order 4 ; motion:requiresSignature true ;
+  dcterms:replaces <https://id.linked.cm/motion/reduced/suppress> .
+
+# ── The trigger detail's closed lists ───────────────────────────────────────
+# How a combination combines.
+dtoken:combines-any a motion:TriggerDetailToken ; sh:order 1 ; motion:detailField motion:combines ; motion:recordToken "any" .
+dtoken:combines-all a motion:TriggerDetailToken ; sh:order 2 ; motion:detailField motion:combines ; motion:recordToken "all" .
+dtoken:combines-none a motion:TriggerDetailToken ; sh:order 3 ; motion:detailField motion:combines ; motion:recordToken "none" .
+dtoken:combines-sequence a motion:TriggerDetailToken ; sh:order 4 ; motion:detailField motion:combines ; motion:recordToken "sequence" .
+# Whose event.
+dtoken:listen-self a motion:TriggerDetailToken ; sh:order 1 ; motion:detailField motion:listenTo ; motion:recordToken "self" .
+dtoken:listen-parent a motion:TriggerDetailToken ; sh:order 2 ; motion:detailField motion:listenTo ; motion:recordToken "parent" .
+dtoken:listen-page a motion:TriggerDetailToken ; sh:order 3 ; motion:detailField motion:listenTo ; motion:recordToken "page" .
+dtoken:listen-node a motion:TriggerDetailToken ; sh:order 4 ; motion:detailField motion:listenTo ; motion:recordToken "node" .
+# What starting does.
+dtoken:action-play a motion:TriggerDetailToken ; sh:order 1 ; motion:detailField motion:triggerAction ; motion:recordToken "play" .
+dtoken:action-reverse a motion:TriggerDetailToken ; sh:order 2 ; motion:detailField motion:triggerAction ; motion:recordToken "reverse" .
+dtoken:action-toggle a motion:TriggerDetailToken ; sh:order 3 ; motion:detailField motion:triggerAction ; motion:recordToken "toggle" .
+dtoken:action-restart a motion:TriggerDetailToken ; sh:order 4 ; motion:detailField motion:triggerAction ; motion:recordToken "restart" .
+dtoken:action-seek a motion:TriggerDetailToken ; sh:order 5 ; motion:detailField motion:triggerAction ; motion:recordToken "seek" .
+dtoken:action-pause a motion:TriggerDetailToken ; sh:order 6 ; motion:detailField motion:triggerAction ; motion:recordToken "pause" .
+
+# ── Shapes ──────────────────────────────────────────────────────────────────
+mshape:MotionRecordTokenShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionRecordTokenShape> ;
+  sh:targetClass motion:MotionRecordToken ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:recordField ; sh:in ( motion:trigger motion:axis motion:interpolation motion:tweenPreset motion:provenance ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:recordToken ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:hostMayOmit ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+  sh:property [ sh:path dcterms:replaces ; sh:nodeKind sh:IRI ; sh:maxCount 1 ] .
+
+mshape:TriggerDetailTokenShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#TriggerDetailTokenShape> ;
+  sh:targetClass motion:TriggerDetailToken ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:detailField ; sh:in ( motion:combines motion:listenTo motion:triggerAction ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:recordToken ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+mshape:MotionLoopShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionLoopShape> ;
+  sh:targetClass motion:MotionLoop ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:iterationCount ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:direction ; sh:in ( "normal" "alternate" "reverse" "alternate-reverse" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path dcterms:replaces ; sh:nodeKind sh:IRI ; sh:maxCount 1 ] .
+
+mshape:ReducedMotionBehaviourShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#ReducedMotionBehaviourShape> ;
+  sh:targetClass motion:ReducedMotionBehaviour ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:requiresSignature ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+  sh:property [ sh:path dcterms:replaces ; sh:nodeKind sh:IRI ; sh:maxCount 1 ] .
+
+# Earlier Linked instance IRIs (dcterms:replaces).
+<https://linked.cm/ont/motion/record-token/trigger-on-event> dcterms:replaces <https://id.linked.cm/motion/record-token/trigger-on-event> .
+<https://linked.cm/ont/motion/trigger-detail-token/action-pause> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/action-pause> .
+<https://linked.cm/ont/motion/trigger-detail-token/action-play> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/action-play> .
+<https://linked.cm/ont/motion/trigger-detail-token/action-restart> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/action-restart> .
+<https://linked.cm/ont/motion/trigger-detail-token/action-reverse> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/action-reverse> .
+<https://linked.cm/ont/motion/trigger-detail-token/action-seek> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/action-seek> .
+<https://linked.cm/ont/motion/trigger-detail-token/action-toggle> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/action-toggle> .
+<https://linked.cm/ont/motion/trigger-detail-token/combines-all> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/combines-all> .
+<https://linked.cm/ont/motion/trigger-detail-token/combines-any> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/combines-any> .
+<https://linked.cm/ont/motion/trigger-detail-token/combines-none> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/combines-none> .
+<https://linked.cm/ont/motion/trigger-detail-token/combines-sequence> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/combines-sequence> .
+<https://linked.cm/ont/motion/trigger-detail-token/listen-node> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/listen-node> .
+<https://linked.cm/ont/motion/trigger-detail-token/listen-page> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/listen-page> .
+<https://linked.cm/ont/motion/trigger-detail-token/listen-parent> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/listen-parent> .
+<https://linked.cm/ont/motion/trigger-detail-token/listen-self> dcterms:replaces <https://id.linked.cm/motion/trigger-detail-token/listen-self> .

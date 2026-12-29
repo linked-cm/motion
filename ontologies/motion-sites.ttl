@@ -1,0 +1,391 @@
+@prefix mshape: <https://linked.cm/shape/motion/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix motion: <https://linked.cm/ont/motion/> .
+@prefix mruntime: <https://linked.cm/ont/motion/runtime/> .
+@prefix msite: <https://linked.cm/ont/motion/site/> .
+@prefix mword: <https://linked.cm/ont/motion/word/> .
+@prefix mcap: <https://linked.cm/ont/motion/capability/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Motion sites — where a runtime's motion is written in a project's code, and
+# the values that shape it. Read by `src/siteVocabulary.ts`. A host that reads
+# a project's source finds each declared site, the element it moves, and its
+# dials; it never guesses what a library's call means.
+#
+#   - A SITE (`motion:MotionSite`) has a plain name a person reads
+#     (`sh:name` "Tween", "Rive file" — never the library's own call) and
+#     belongs to one runtime (`motion:runtime`)
+#     and says how its motion is written (`motion:siteKind`):
+#       "call"       a function or method call — `motion:siteName` "gsap.to";
+#                    "*.animate" is a method of any value
+#       "construct"  `new X(...)` — `motion:siteName` "Rive"
+#       "jsx"        an element — `motion:siteName` "motion.*" (any tag under
+#                    `motion.`), "Particles"
+#       "hook"       a hook called in the component that draws the element —
+#                    `motion:siteName` "useFrame"
+#       "frame-loop" a function that schedules itself with the frame clock —
+#                    `motion:siteName` "requestAnimationFrame"
+#     `motion:receiver` narrows a method to values a call made
+#     ("gsap.timeline": a timeline's `.to`).
+#   - WHICH ELEMENT it moves (`motion:elementBy`): "jsx" (the element itself),
+#     "argument:N" (a ref, a selector or an element in argument N),
+#     "option:KEY" (the same, in its options' KEY — `container`, `canvas`),
+#     "receiver" (the value the method is called on: `card.animate`), or
+#     "tag:NAME" (the element named NAME that the component draws — the
+#     `Canvas` a `useFrame` scene is drawn in).
+#     A method on a value a call made (`motion:receiver`) also loops when
+#     that call's own options say so (`gsap.timeline({ repeat: -1 })`).
+#   - WHERE ITS OPTIONS ARE (`motion:optionsAt`): "argument:N",
+#     "last-object" (the last object argument: `gsap.fromTo`), "props" (a JSX
+#     element's attributes, each attribute's value an option).
+#   - ITS LIFE in words, for the floor (`motion-timeline-superpowers` §01):
+#     what starts it and ends it by default (`motion:starts`, `motion:ends`),
+#     overridden where an option says otherwise (`motion:startWhen`); how long
+#     it runs (`motion:lengthPath` in `motion:lengthUnit`, else
+#     `motion:lengthWords`); and when it loops (`motion:loopWhen`).
+#     A motion that never stops on its own (a frame loop) says
+#     `motion:alwaysLoops true`.
+#   - ITS DIALS (`motion:dial`): a value at an option path
+#     (`motion:optionPath` "transition.stiffness"), its label, unit and the
+#     control that fits (`motion:control` "slider" with `motion:min`,
+#     `motion:max`, `motion:step`; "stepper"; "toggle"; "choice" with
+#     `motion:choice`; "text"), the words at a slider's ends
+#     (`motion:lowWord`, `motion:highWord`) and the library's own value where
+#     the code writes none (`motion:defaultValue`).
+#   - ITS READINGS (`motion:reading`): two ways to read the same dynamics (a
+#     spring as Physics, or as Bounce + duration), each the dials it shows.
+#
+# An option path is dot-separated keys from the options object; a JSX
+# element's attribute is its first key (`whileHover.scale`).
+
+# ══ WORDS ═════════════════════════════════════════════════════════════════════
+#
+# What an on/off dial says for its two values, wherever it is shown or recorded
+# (a dial may say its own with `motion:offWord` / `motion:onWord`).
+
+mword:toggle a motion:ToggleWords ; motion:offWord "Off"@en ; motion:onWord "On"@en .
+
+# ══ MOTION ════════════════════════════════════════════════════════════════════
+
+msite:motion-element a motion:MotionSite ; sh:order 1 ; sh:name "Motion element"@en ;
+  motion:runtime mruntime:motion ;
+  motion:siteKind "jsx" ; motion:siteName "motion.*" , "m.*" ;
+  motion:elementBy "jsx" ; motion:optionsAt "props" ;
+  motion:starts "On load"@en ; motion:ends "When it finishes"@en ;
+  motion:startWhen [ motion:optionPath "whileHover" ; motion:starts "On hover"@en ; motion:ends "When hover ends"@en ] ,
+                   [ motion:optionPath "whileTap" ; motion:starts "On press"@en ; motion:ends "When press ends"@en ] ,
+                   [ motion:optionPath "whileInView" ; motion:starts "On enter view"@en ; motion:ends "When it leaves view"@en ] ,
+                   [ motion:optionPath "drag" ; motion:starts "On drag release"@en ; motion:ends "When it settles"@en ] ,
+                   [ motion:optionPath "exit" ; motion:starts "On leave"@en ; motion:ends "When it is gone"@en ] ,
+                   [ motion:optionPath "layout" ; motion:starts "On layout change"@en ; motion:ends "When it settles"@en ] ;
+  motion:lengthPath "transition.duration" ; motion:lengthUnit "s" ;
+  motion:lengthWords "Until it settles"@en ;
+  motion:loopWhen [ motion:optionPath "transition.repeat" ; motion:optionValue "Infinity" ] ;
+  motion:reading [ motion:readingId "physics" ; sh:order 1 ; sh:name "Physics"@en ;
+                   motion:readingPath "transition.stiffness" , "transition.damping" , "transition.mass" ] ,
+                 [ motion:readingId "feel" ; sh:order 2 ; sh:name "Bounce + duration"@en ;
+                   motion:readingPath "transition.bounce" , "transition.visualDuration" , "transition.duration" ] ;
+  motion:readingsNote "two ways to read the same spring"@en ;
+  motion:readingsSubject "Spring"@en ;
+  motion:convertedBy "motion-spring" ;
+  motion:dial [ motion:optionPath "transition.stiffness" ; sh:name "Stiffness"@en ; motion:control "slider" ; motion:min 1 ; motion:max 1000 ; motion:step 1 ; motion:lowWord "Soft"@en ; motion:highWord "Stiff"@en ; motion:defaultValue "100" ; motion:converterRole "stiffness" ; motion:writtenPrecision 0 ] ,
+              [ motion:optionPath "transition.damping" ; sh:name "Damping"@en ; motion:control "slider" ; motion:min 0 ; motion:max 100 ; motion:step 1 ; motion:lowWord "Bouncy"@en ; motion:highWord "Still"@en ; motion:defaultValue "10" ; motion:converterRole "damping" ; motion:writtenPrecision 1 ] ,
+              [ motion:optionPath "transition.mass" ; sh:name "Mass"@en ; motion:control "slider" ; motion:min 0.1 ; motion:max 10 ; motion:step 0.1 ; motion:lowWord "Light"@en ; motion:highWord "Heavy"@en ; motion:defaultValue "1" ; motion:converterRole "mass" ; motion:writtenPrecision 1 ] ,
+              [ motion:optionPath "transition.bounce" ; sh:name "Bounce"@en ; motion:control "slider" ; motion:min 0 ; motion:max 1 ; motion:step 0.05 ; motion:lowWord "None"@en ; motion:highWord "Springy"@en ; motion:defaultValue "0.3" ; motion:converterRole "bounce" ; motion:writtenPrecision 2 ] ,
+              [ motion:optionPath "transition.visualDuration" ; sh:name "Feels like"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 5 ; motion:step 0.05 ; motion:converterRole "visualDuration" ; motion:writtenPrecision 2 ] ,
+              [ motion:optionPath "transition.duration" ; sh:name "Duration"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 10 ; motion:step 0.05 ; motion:converterRole "duration" ; motion:writtenPrecision 2 ] ,
+              [ motion:optionPath "transition.delay" ; sh:name "Delay"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 10 ; motion:step 0.05 ; motion:defaultValue "0" ] ,
+              [ motion:optionPath "transition.staggerChildren" ; sh:name "Each item"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 2 ; motion:step 0.01 ] ,
+              [ motion:optionPath "transition.repeat" ; sh:name "Repeat"@en ; motion:control "stepper" ] ,
+              [ motion:optionPath "dragElastic" ; sh:name "Stretch past the edge"@en ; motion:control "slider" ; motion:min 0 ; motion:max 1 ; motion:step 0.05 ; motion:lowWord "Firm"@en ; motion:highWord "Stretchy"@en ; motion:defaultValue "0.5" ] ,
+              [ motion:optionPath "whileHover.scale" ; sh:name "Hover scale"@en ; motion:control "slider" ; motion:min 0 ; motion:max 3 ; motion:step 0.01 ] ,
+              [ motion:optionPath "whileTap.scale" ; sh:name "Press scale"@en ; motion:control "slider" ; motion:min 0 ; motion:max 3 ; motion:step 0.01 ] .
+
+msite:motion-animate a motion:MotionSite ; sh:order 2 ; sh:name "Animation"@en ;
+  motion:runtime mruntime:motion ;
+  motion:siteKind "call" ; motion:siteName "animate" ;
+  motion:elementBy "argument:0" ; motion:optionsAt "last-object" ;
+  motion:starts "When its code runs"@en ; motion:ends "When it finishes"@en ;
+  motion:lengthPath "duration" ; motion:lengthUnit "s" ;
+  motion:lengthWords "Until it settles"@en ;
+  motion:dial [ motion:optionPath "duration" ; sh:name "Duration"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 10 ; motion:step 0.05 ] ,
+              [ motion:optionPath "delay" ; sh:name "Delay"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 10 ; motion:step 0.05 ; motion:defaultValue "0" ] .
+
+# ══ GSAP ══════════════════════════════════════════════════════════════════════
+
+msite:gsap-tween a motion:MotionSite ; sh:order 10 ; sh:name "Tween"@en ;
+  motion:runtime mruntime:gsap ;
+  motion:siteKind "call" ; motion:siteName "gsap.to" , "gsap.from" , "gsap.fromTo" , "*.to" , "*.from" , "*.fromTo" ;
+  motion:receiver "gsap.timeline" ;
+  motion:elementBy "argument:0" ; motion:optionsAt "last-object" ;
+  motion:starts "When its code runs"@en ; motion:ends "When it finishes"@en ;
+  motion:startWhen [ motion:optionPath "scrollTrigger" ; motion:starts "Tied to scroll"@en ; motion:ends "When the scroll range ends"@en ;
+                     motion:lengthWords "{scrollTrigger.start} → {scrollTrigger.end}"@en ] ;
+  motion:lengthPath "duration" ; motion:lengthUnit "s" ;
+  motion:loopWhen [ motion:optionPath "repeat" ; motion:optionValue "-1" ] ;
+  motion:dial [ motion:optionPath "duration" ; sh:name "Duration"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 10 ; motion:step 0.05 ; motion:defaultValue "0.5" ] ,
+              [ motion:optionPath "delay" ; sh:name "Delay"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 10 ; motion:step 0.05 ; motion:defaultValue "0" ] ,
+              [ motion:optionPath "ease" ; sh:name "Ease"@en ; motion:control "text" ; motion:defaultValue "power1.out" ] ,
+              [ motion:optionPath "stagger" ; sh:name "Each item"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 2 ; motion:step 0.01 ; motion:defaultValue "0" ] ,
+              [ motion:optionPath "repeat" ; sh:name "Repeat"@en ; motion:control "stepper" ; motion:defaultValue "0" ] ,
+              [ motion:optionPath "yoyo" ; sh:name "Back and forth"@en ; motion:control "toggle" ; motion:defaultValue "false" ] ,
+              [ motion:optionPath "scrollTrigger.start" ; sh:name "Starts at"@en ; motion:control "text" ] ,
+              [ motion:optionPath "scrollTrigger.end" ; sh:name "Ends at"@en ; motion:control "text" ] ,
+              [ motion:optionPath "scrollTrigger.scrub" ; sh:name "Follows the scroll"@en ; motion:control "text" ] ,
+              [ motion:optionPath "scrollTrigger.pin" ; sh:name "Pinned"@en ; motion:control "toggle" ] .
+
+msite:gsap-timeline a motion:MotionSite ; sh:order 11 ; sh:name "Timeline"@en ;
+  motion:runtime mruntime:gsap ;
+  motion:siteKind "call" ; motion:siteName "gsap.timeline" ;
+  motion:elementBy "option:scrollTrigger.trigger" ; motion:optionsAt "argument:0" ;
+  motion:starts "When its code runs"@en ; motion:ends "When its last step ends"@en ;
+  motion:startWhen [ motion:optionPath "scrollTrigger" ; motion:starts "Tied to scroll"@en ; motion:ends "When the scroll range ends"@en ;
+                     motion:lengthWords "{scrollTrigger.start} → {scrollTrigger.end}"@en ] ;
+  motion:lengthWords "The sum of its steps"@en ;
+  motion:loopWhen [ motion:optionPath "repeat" ; motion:optionValue "-1" ] ;
+  motion:dial [ motion:optionPath "repeat" ; sh:name "Repeat"@en ; motion:control "stepper" ; motion:defaultValue "0" ] ,
+              [ motion:optionPath "yoyo" ; sh:name "Back and forth"@en ; motion:control "toggle" ; motion:defaultValue "false" ] ,
+              [ motion:optionPath "defaults.duration" ; sh:name "Each step"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 10 ; motion:step 0.05 ; motion:defaultValue "0.5" ] .
+
+msite:gsap-draggable a motion:MotionSite ; sh:order 12 ; sh:name "Drag"@en ;
+  motion:runtime mruntime:gsap ;
+  motion:siteKind "call" ; motion:siteName "Draggable.create" ;
+  motion:elementBy "argument:0" ; motion:optionsAt "argument:1" ;
+  motion:starts "On drag"@en ; motion:ends "When it settles"@en ;
+  motion:lengthWords "Until it settles"@en ;
+  motion:dial [ motion:optionPath "inertia" ; sh:name "Keeps moving after release"@en ; motion:control "toggle" ] ,
+              [ motion:optionPath "edgeResistance" ; sh:name "Edge resistance"@en ; motion:control "slider" ; motion:min 0 ; motion:max 1 ; motion:step 0.05 ; motion:lowWord "None"@en ; motion:highWord "Firm"@en ; motion:defaultValue "0" ] .
+
+# ══ LOTTIE ════════════════════════════════════════════════════════════════════
+
+msite:lottie-load a motion:MotionSite ; sh:order 20 ; sh:name "Lottie file"@en ;
+  motion:runtime mruntime:lottie-web ;
+  motion:siteKind "call" ; motion:siteName "lottie.loadAnimation" ;
+  motion:elementBy "option:container" ; motion:optionsAt "argument:0" ;
+  motion:starts "On load"@en ; motion:ends "When the file ends"@en ;
+  motion:lengthWords "The file's own length"@en ;
+  motion:loopWhen [ motion:optionPath "loop" ; motion:optionValue "true" ] ;
+  motion:dial [ motion:optionPath "loop" ; sh:name "Loop"@en ; motion:control "toggle" ] ,
+              [ motion:optionPath "autoplay" ; sh:name "Plays on its own"@en ; motion:control "toggle" ] ,
+              [ motion:optionPath "path" ; sh:name "File"@en ; motion:control "text" ] .
+
+msite:dotlottie-player a motion:MotionSite ; sh:order 21 ; sh:name "Lottie file"@en ;
+  motion:runtime mruntime:dotlottie ;
+  motion:siteKind "construct" ; motion:siteName "DotLottie" ;
+  motion:elementBy "option:canvas" ; motion:optionsAt "argument:0" ;
+  motion:starts "On load"@en ; motion:ends "When the file ends"@en ;
+  motion:lengthWords "The file's own length"@en ;
+  motion:loopWhen [ motion:optionPath "loop" ; motion:optionValue "true" ] ;
+  motion:dial [ motion:optionPath "speed" ; sh:name "Speed"@en ; motion:control "slider" ; motion:min 0.1 ; motion:max 5 ; motion:step 0.1 ] ,
+              [ motion:optionPath "loop" ; sh:name "Loop"@en ; motion:control "toggle" ] ,
+              [ motion:optionPath "autoplay" ; sh:name "Plays on its own"@en ; motion:control "toggle" ] ,
+              [ motion:optionPath "marker" ; sh:name "Segment"@en ; motion:control "text" ] ,
+              [ motion:optionPath "stateMachineId" ; sh:name "State machine"@en ; motion:control "text" ] ,
+              [ motion:optionPath "src" ; sh:name "File"@en ; motion:control "text" ] .
+
+# ══ RIVE ══════════════════════════════════════════════════════════════════════
+
+msite:rive-player a motion:MotionSite ; sh:order 30 ; sh:name "Rive file"@en ;
+  motion:runtime mruntime:rive ;
+  motion:siteKind "construct" ; motion:siteName "Rive" ;
+  motion:elementBy "option:canvas" ; motion:optionsAt "argument:0" ;
+  motion:starts "On load"@en ; motion:ends "As its state machine says"@en ;
+  motion:lengthWords "Depends on its inputs"@en ;
+  motion:dial [ motion:optionPath "stateMachines" ; sh:name "State machine"@en ; motion:control "text" ] ,
+              [ motion:optionPath "autoplay" ; sh:name "Plays on its own"@en ; motion:control "toggle" ] ,
+              [ motion:optionPath "src" ; sh:name "File"@en ; motion:control "text" ] .
+
+# ══ THREE / REACT THREE FIBER ═════════════════════════════════════════════════
+
+msite:r3f-frame a motion:MotionSite ; sh:order 40 ; sh:name "3D scene"@en ;
+  motion:runtime mruntime:three ;
+  motion:siteKind "hook" ; motion:siteName "useFrame" ;
+  motion:elementBy "tag:Canvas" ;
+  motion:starts "On load"@en ; motion:ends "Never — every frame"@en ;
+  motion:lengthWords "Continuous"@en ;
+  motion:alwaysLoops true .
+
+# ══ TSPARTICLES ═══════════════════════════════════════════════════════════════
+
+msite:tsparticles a motion:MotionSite ; sh:order 50 ; sh:name "Particles"@en ;
+  motion:runtime mruntime:tsparticles ;
+  motion:siteKind "jsx" ; motion:siteName "Particles" ;
+  motion:elementBy "jsx" ; motion:optionsAt "props" ;
+  motion:starts "On load"@en ; motion:ends "Never — every frame"@en ;
+  motion:lengthWords "Continuous"@en ;
+  motion:alwaysLoops true ;
+  motion:dial [ motion:optionPath "options.particles.number.value" ; sh:name "How many"@en ; motion:control "slider" ; motion:min 0 ; motion:max 500 ; motion:step 1 ] ,
+              [ motion:optionPath "options.particles.move.speed" ; sh:name "Speed"@en ; motion:control "slider" ; motion:min 0 ; motion:max 20 ; motion:step 0.1 ] ,
+              [ motion:optionPath "options.particles.size.value" ; sh:name "Size"@en ; motion:unit "px" ; motion:control "slider" ; motion:min 0 ; motion:max 50 ; motion:step 0.5 ] ,
+              [ motion:optionPath "options.fpsLimit" ; sh:name "Frames a second"@en ; motion:control "stepper" ] .
+
+# ══ SWIPER, LENIS, ANIME.JS ═══════════════════════════════════════════════════
+
+msite:swiper a motion:MotionSite ; sh:order 60 ; sh:name "Carousel"@en ;
+  motion:runtime mruntime:swiper ;
+  motion:siteKind "construct" ; motion:siteName "Swiper" ;
+  motion:elementBy "argument:0" ; motion:optionsAt "argument:1" ;
+  motion:starts "On load"@en ; motion:ends "On swipe or the next slide"@en ;
+  motion:lengthPath "speed" ; motion:lengthUnit "ms" ;
+  motion:loopWhen [ motion:optionPath "loop" ; motion:optionValue "true" ] ;
+  motion:dial [ motion:optionPath "speed" ; sh:name "Slide length"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 3000 ; motion:step 10 ; motion:defaultValue "300" ] ,
+              [ motion:optionPath "autoplay.delay" ; sh:name "Waits between slides"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 10000 ; motion:step 100 ] ,
+              [ motion:optionPath "loop" ; sh:name "Loop"@en ; motion:control "toggle" ] .
+
+msite:swiper-element a motion:MotionSite ; sh:order 61 ; sh:name "Carousel"@en ;
+  motion:runtime mruntime:swiper ;
+  motion:siteKind "jsx" ; motion:siteName "Swiper" ;
+  motion:elementBy "jsx" ; motion:optionsAt "props" ;
+  motion:starts "On load"@en ; motion:ends "On swipe or the next slide"@en ;
+  motion:lengthPath "speed" ; motion:lengthUnit "ms" ;
+  motion:loopWhen [ motion:optionPath "loop" ; motion:optionValue "true" ] ;
+  motion:dial [ motion:optionPath "speed" ; sh:name "Slide length"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 3000 ; motion:step 10 ; motion:defaultValue "300" ] ,
+              [ motion:optionPath "autoplay.delay" ; sh:name "Waits between slides"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 10000 ; motion:step 100 ] ,
+              [ motion:optionPath "loop" ; sh:name "Loop"@en ; motion:control "toggle" ] .
+
+msite:lenis a motion:MotionSite ; sh:order 62 ; sh:name "Smooth scroll"@en ;
+  motion:runtime mruntime:lenis ;
+  motion:siteKind "construct" ; motion:siteName "Lenis" ;
+  motion:elementBy "option:wrapper" ; motion:optionsAt "argument:0" ;
+  motion:starts "On wheel or touch"@en ; motion:ends "When the scroll settles"@en ;
+  motion:lengthWords "Until the scroll settles"@en ;
+  motion:dial [ motion:optionPath "lerp" ; sh:name "Smoothing"@en ; motion:control "slider" ; motion:min 0 ; motion:max 1 ; motion:step 0.01 ; motion:lowWord "Slow"@en ; motion:highWord "Instant"@en ; motion:defaultValue "0.1" ] ,
+              [ motion:optionPath "duration" ; sh:name "Duration"@en ; motion:unit "s" ; motion:control "slider" ; motion:min 0 ; motion:max 5 ; motion:step 0.05 ; motion:defaultValue "1.2" ] ,
+              [ motion:optionPath "wheelMultiplier" ; sh:name "Wheel strength"@en ; motion:control "slider" ; motion:min 0 ; motion:max 5 ; motion:step 0.1 ; motion:lowWord "Gentle"@en ; motion:highWord "Strong"@en ; motion:defaultValue "1" ] .
+
+msite:anime a motion:MotionSite ; sh:order 63 ; sh:name "Animation"@en ;
+  motion:runtime mruntime:animejs ;
+  motion:siteKind "call" ; motion:siteName "animate" , "*.add" ;
+  motion:receiver "createTimeline" ;
+  motion:elementBy "argument:0" ; motion:optionsAt "last-object" ;
+  motion:starts "When its code runs"@en ; motion:ends "When it finishes"@en ;
+  motion:lengthPath "duration" ; motion:lengthUnit "ms" ;
+  motion:loopWhen [ motion:optionPath "loop" ; motion:optionValue "true" ] ;
+  motion:dial [ motion:optionPath "duration" ; sh:name "Duration"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 10000 ; motion:step 10 ] ,
+              [ motion:optionPath "delay" ; sh:name "Delay"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 10000 ; motion:step 10 ] ,
+              [ motion:optionPath "ease" ; sh:name "Ease"@en ; motion:control "text" ] ,
+              [ motion:optionPath "loop" ; sh:name "Loop"@en ; motion:control "toggle" ] .
+
+# ══ THE PLATFORM ══════════════════════════════════════════════════════════════
+# The browser's own Web Animations API in a project's code is that project's
+# own code: it names no runtime (this package's runtime is something else).
+
+msite:waapi a motion:MotionSite ; sh:order 70 ; sh:name "Animation"@en ;
+  
+  motion:siteKind "call" ; motion:siteName "*.animate" ;
+  motion:elementBy "receiver" ; motion:optionsAt "argument:1" ;
+  motion:starts "When its code runs"@en ; motion:ends "When it finishes"@en ;
+  motion:lengthPath "duration" ; motion:lengthUnit "ms" ;
+  motion:loopWhen [ motion:optionPath "iterations" ; motion:optionValue "Infinity" ] ;
+  motion:dial [ motion:optionPath "duration" ; sh:name "Duration"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 10000 ; motion:step 10 ] ,
+              [ motion:optionPath "delay" ; sh:name "Delay"@en ; motion:unit "ms" ; motion:control "slider" ; motion:min 0 ; motion:max 10000 ; motion:step 10 ; motion:defaultValue "0" ] ,
+              [ motion:optionPath "easing" ; sh:name "Ease"@en ; motion:control "text" ] ,
+              [ motion:optionPath "iterations" ; sh:name "Repeat"@en ; motion:control "stepper" ; motion:defaultValue "1" ] ,
+              [ motion:optionPath "direction" ; sh:name "Direction"@en ; motion:control "choice" ; motion:choice "normal" , "reverse" , "alternate" , "alternate-reverse" ] .
+
+msite:frame-loop a motion:MotionSite ; sh:order 71 ; sh:name "Frame loop"@en ;
+  motion:siteKind "frame-loop" ; motion:siteName "requestAnimationFrame" ;
+  motion:elementBy "body" ;
+  motion:starts "When its code runs"@en ; motion:ends "Never — every frame"@en ;
+  motion:lengthWords "Continuous"@en ;
+  motion:alwaysLoops true .
+
+# ══ SHAPES ════════════════════════════════════════════════════════════════════
+
+mshape:MotionSiteShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionSiteShape> ;
+  sh:targetClass motion:MotionSite ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:runtime ; sh:class motion:MotionRuntime ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:siteKind ; sh:in ( "call" "construct" "jsx" "hook" "frame-loop" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:siteName ; sh:datatype xsd:string ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:receiver ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:elementBy ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:optionsAt ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:starts ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:ends ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:startWhen ; sh:node mshape:StartWhenShape ] ;
+  sh:property [ sh:path motion:lengthPath ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:lengthUnit ; sh:in ( "s" "ms" ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:lengthWords ; sh:datatype rdf:langString ] ;
+  sh:property [ sh:path motion:loopWhen ; sh:node mshape:LoopWhenShape ] ;
+  sh:property [ sh:path motion:alwaysLoops ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:dial ; sh:node mshape:MotionDialShape ] ;
+  sh:property [ sh:path motion:reading ; sh:node mshape:MotionReadingShape ] ;
+  sh:property [ sh:path motion:readingsNote ; sh:datatype rdf:langString ] ;
+  # What the readings read ("Spring"), for History's sentence when a host rewrites one as the other.
+  sh:property [ sh:path motion:readingsSubject ; sh:datatype rdf:langString ] ;
+  # The converter that rewrites one reading as the other without changing the motion
+  # (`adapters/motionSpring.ts` for "motion-spring"); absent: a host shows the other reading, never rewrites.
+  sh:property [ sh:path motion:convertedBy ; sh:in ( "motion-spring" ) ; sh:maxCount 1 ] .
+
+mshape:StartWhenShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#StartWhenShape> ;
+  sh:property [ sh:path motion:optionPath ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  # Its length in words where that start gives one, an option's value in braces (`{scrollTrigger.start}`).
+  sh:property [ sh:path motion:lengthWords ; sh:datatype rdf:langString ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:starts ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:ends ; sh:datatype rdf:langString ; sh:minCount 1 ] .
+
+mshape:LoopWhenShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#LoopWhenShape> ;
+  sh:property [ sh:path motion:optionPath ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:optionValue ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+mshape:MotionDialShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionDialShape> ;
+  sh:property [ sh:path motion:optionPath ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:unit ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:control ; sh:in ( "slider" "stepper" "toggle" "choice" "text" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:min ; sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:decimal ] ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:max ; sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:decimal ] ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:step ; sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:decimal ] ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:choice ; sh:datatype xsd:string ] ;
+  # The words at each end of a slider (Soft … Stiff), where the numbers alone say little.
+  sh:property [ sh:path motion:lowWord ; sh:datatype rdf:langString ] ;
+  sh:property [ sh:path motion:highWord ; sh:datatype rdf:langString ] ;
+  # An on/off dial's own words for its two values, where they are not the vocabulary's (`mword:toggle`).
+  sh:property [ sh:path motion:offWord ; sh:datatype rdf:langString ] ;
+  sh:property [ sh:path motion:onWord ; sh:datatype rdf:langString ] ;
+  # Its part in its site's reading converter (`motion:convertedBy`), and the decimals a converted value is written with.
+  sh:property [ sh:path motion:converterRole ; sh:in ( "stiffness" "damping" "mass" "bounce" "visualDuration" "duration" ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:writtenPrecision ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
+  # The value the library uses where the code does not write one, as a person reads it (`100`, `power1.out`).
+  sh:property [ sh:path motion:defaultValue ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+mshape:ToggleWordsShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#ToggleWordsShape> ;
+  sh:targetClass motion:ToggleWords ;
+  sh:property [ sh:path motion:offWord ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:onWord ; sh:datatype rdf:langString ; sh:minCount 1 ] .
+
+# Two ways to read the same dynamics (a spring as Physics, or as Bounce + duration): which dials each reading shows.
+mshape:MotionReadingShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionReadingShape> ;
+  sh:property [ sh:path motion:readingId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:readingPath ; sh:datatype xsd:string ; sh:minCount 1 ] .
+
+# Earlier Linked instance IRIs (dcterms:replaces).
+<https://linked.cm/ont/motion/site/anime> dcterms:replaces <https://id.linked.cm/motion/site/anime> .
+<https://linked.cm/ont/motion/site/dotlottie-player> dcterms:replaces <https://id.linked.cm/motion/site/dotlottie-player> .
+<https://linked.cm/ont/motion/site/frame-loop> dcterms:replaces <https://id.linked.cm/motion/site/frame-loop> .
+<https://linked.cm/ont/motion/site/gsap-draggable> dcterms:replaces <https://id.linked.cm/motion/site/gsap-draggable> .
+<https://linked.cm/ont/motion/site/gsap-timeline> dcterms:replaces <https://id.linked.cm/motion/site/gsap-timeline> .
+<https://linked.cm/ont/motion/site/gsap-tween> dcterms:replaces <https://id.linked.cm/motion/site/gsap-tween> .
+<https://linked.cm/ont/motion/site/lenis> dcterms:replaces <https://id.linked.cm/motion/site/lenis> .
+<https://linked.cm/ont/motion/site/lottie-load> dcterms:replaces <https://id.linked.cm/motion/site/lottie-load> .
+<https://linked.cm/ont/motion/site/motion-animate> dcterms:replaces <https://id.linked.cm/motion/site/motion-animate> .
+<https://linked.cm/ont/motion/site/motion-element> dcterms:replaces <https://id.linked.cm/motion/site/motion-element> .
+<https://linked.cm/ont/motion/site/r3f-frame> dcterms:replaces <https://id.linked.cm/motion/site/r3f-frame> .
+<https://linked.cm/ont/motion/site/rive-player> dcterms:replaces <https://id.linked.cm/motion/site/rive-player> .
+<https://linked.cm/ont/motion/site/swiper> dcterms:replaces <https://id.linked.cm/motion/site/swiper> .
+<https://linked.cm/ont/motion/site/swiper-element> dcterms:replaces <https://id.linked.cm/motion/site/swiper-element> .
+<https://linked.cm/ont/motion/site/tsparticles> dcterms:replaces <https://id.linked.cm/motion/site/tsparticles> .
+<https://linked.cm/ont/motion/site/waapi> dcterms:replaces <https://id.linked.cm/motion/site/waapi> .
+<https://linked.cm/ont/motion/word/toggle> dcterms:replaces <https://id.linked.cm/motion/word/toggle> .

@@ -1,0 +1,8 @@
+{
+  "name": "linked-cm-motion-test-deps",
+  "private": true,
+  "description": "Third-party libraries the adapters are checked against, installed apart from the package so its own resolution is unchanged.",
+  "dependencies": {
+    "motion": "13.5.1"
+  }
+}

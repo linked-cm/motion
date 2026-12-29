@@ -1,0 +1,126 @@
+{
+  "name": "@linked.cm/motion",
+  "version": "0.0.0",
+  "description": "One motion path as Linked data: the motion record and its shapes, the three-rung ladder, the runtime-adapter contract and a small Web Animations runtime. CSS first; a runtime only where CSS cannot express the motion, and exactly one adapter per page.",
+  "author": {
+    "name": "Semantu"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/linked-cm/motion.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "linked": {
+    "kind": "assets",
+    "declarations": [
+      "ontologies/motion-record.ttl",
+      "ontologies/motion-rungs.ttl",
+      "ontologies/motion-runtimes.ttl",
+      "ontologies/motion-sites.ttl"
+    ]
+  },
+  "type": "module",
+  "sideEffects": [
+    "./src/recordShapes.ts",
+    "./lib/esm/recordShapes.js",
+    "./src/index.ts",
+    "./lib/esm/index.js"
+  ],
+  "main": "./lib/esm/index.js",
+  "module": "./lib/esm/index.js",
+  "types": "./lib/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/esm/index.d.ts",
+      "development": "./src/index.ts",
+      "import": "./lib/esm/index.js"
+    },
+    "./runtime": {
+      "types": "./lib/esm/runtime.d.ts",
+      "development": "./src/runtime.ts",
+      "import": "./lib/esm/runtime.js"
+    },
+    "./contract": {
+      "types": "./lib/esm/runtimeContract.d.ts",
+      "development": "./src/runtimeContract.ts",
+      "import": "./lib/esm/runtimeContract.js"
+    },
+    "./vocabulary": {
+      "types": "./lib/esm/vocabulary.d.ts",
+      "development": "./src/vocabulary.ts",
+      "import": "./lib/esm/vocabulary.js"
+    },
+    "./migration": {
+      "types": "./lib/esm/migration.d.ts",
+      "development": "./src/migration.ts",
+      "import": "./lib/esm/migration.js"
+    },
+    "./shapes": {
+      "types": "./lib/esm/recordShapes.d.ts",
+      "development": "./src/recordShapes.ts",
+      "import": "./lib/esm/recordShapes.js"
+    },
+    "./declaration-check": {
+      "types": "./lib/esm/declarationCheck.d.ts",
+      "development": "./src/declarationCheck.ts",
+      "import": "./lib/esm/declarationCheck.js"
+    },
+    "./adapters/*": {
+      "types": "./lib/esm/adapters/*.d.ts",
+      "development": "./src/adapters/*.ts",
+      "import": "./lib/esm/adapters/*.js"
+    },
+    "./ontologies/*": "./ontologies/*"
+  },
+  "files": [
+    "lib",
+    "src",
+    "ontologies",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/generate-turtle.mjs --check && tsc -p tsconfig.build.json",
+    "generate": "node scripts/generate-turtle.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "check:pack": "node scripts/check-pack.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs"
+  },
+  "keywords": [
+    "linked",
+    "linked data",
+    "semantic web",
+    "motion",
+    "animation",
+    "shacl"
+  ],
+  "dependencies": {
+    "@linked.cm/motion-ont": "^0.1.0",
+    "n3": "^1.26.0 || ^2.0.0"
+  },
+  "peerDependencies": {
+    "@_linked/core": "^3.0.0",
+    "motion": "^13.5.1",
+    "framer-motion": "^13.5.1"
+  },
+  "peerDependenciesMeta": {
+    "motion": {
+      "optional": true
+    },
+    "framer-motion": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^1.0.0",
+    "@changesets/cli": "^3.0.0",
+    "@types/node": "^22.13.14",
+    "typescript": "^5.9.2",
+    "vitest": "^2.1.9 || ^4.0.0"
+  }
+}

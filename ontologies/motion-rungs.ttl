@@ -1,0 +1,207 @@
+@prefix mshape: <https://linked.cm/shape/motion/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix motion: <https://linked.cm/ont/motion/> .
+@prefix rung: <https://linked.cm/ont/motion/rung/> .
+@prefix thr: <https://linked.cm/ont/motion/threshold/> .
+@prefix tgroup: <https://linked.cm/ont/motion/trigger-group/> .
+@prefix gate: <https://linked.cm/ont/motion/publish-gate/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# The motion ladder: the three rungs, the trigger groups and the rung each
+# forces (a floor), the thresholds that escalate one motion above its floor,
+# and the publish gate a still version discharges. Read by `src/rungs.ts`.
+#
+# The rung is FORCED by what the motion has to do; it is never picked from a
+# menu. Every threshold is evaluated and the highest rung any of them forces
+# wins, so a rung is high enough for everything the motion does at once.
+#
+# Rungs are closed at three: a fourth runtime is a capability fact rather
+# than a preference, and a project that runs two motion runtimes doubles its
+# bundle and halves its consistency. Thresholds are closed too: each needs a
+# predicate in `src/rungs.ts`, and a test holds the two equal. Trigger groups
+# are open: a package adds one by declaring a `motion:MotionTriggerGroup`
+# with a token of its own and a floor on one of the three rungs. A group
+# that names a fourth rung, or reuses a token already declared, is refused
+# with the term named.
+#
+# `motion:reducedMotionSource` is why the publish gate exists. Where the
+# platform applies the reduced-motion preference the motion inherits it for
+# free; where it does not (authored), a missing still version is an
+# incomplete declaration, and `motion:owesStillVersion` is true exactly then.
+
+# ══ THE THREE RUNGS ════════════════════════════════════════════════════════════
+
+rung:css a motion:MotionRung ; sh:order 1 ;
+  sh:name "Transition"@en ;
+  motion:runsAs "browser · transition" ;
+  motion:reducedMotionSource "platform" ;
+  motion:owesStillVersion false ;
+  dcterms:replaces <https://id.linked.cm/motion/rung/css> ;
+  sh:description "A state change with a duration and an easing token. Hover, focus, a class flip, a value landing. Most motion belongs here and should stay here"@en .
+
+rung:css-plus a motion:MotionRung ; sh:order 2 ;
+  sh:name "Keyframes and scroll"@en ;
+  motion:runsAs "browser · @keyframes, scroll-timeline, view-transition" ;
+  motion:reducedMotionSource "platform" ;
+  motion:owesStillVersion false ;
+  dcterms:replaces <https://id.linked.cm/motion/rung/css-plus> ;
+  sh:description "Multi-step sequences, scroll-driven progress and shared-element transitions. Declared once and referenced by name — still no JavaScript, still cancellable by the platform"@en .
+
+rung:runtime a motion:MotionRung ; sh:order 3 ;
+  sh:name "Motion runtime"@en ;
+  motion:runsAs "runtime · spring, gesture, layout projection" ;
+  motion:reducedMotionSource "authored" ;
+  motion:owesStillVersion true ;
+  dcterms:replaces <https://id.linked.cm/motion/rung/runtime> ;
+  sh:description "Interruptible physics, drag that hands velocity to a spring, layout animation between two different trees. None of it is expressible in CSS, so the promotion is a capability fact — and nothing here inherits the platform's reduced-motion behaviour"@en .
+
+# ══ THE FIVE TRIGGER GROUPS ════════════════════════════════════════════════════
+# Each says the token an authored motion points at (`motion:groupToken`) and
+# the rung it FORCES — a floor, not a ceiling. A host gives each group its
+# place and its words, joined on the token.
+
+tgroup:entrance a motion:MotionTriggerGroup ; sh:order 10 ;
+  sh:name "Entrance"@en ;
+  motion:groupToken "on-appear" ;
+  motion:floorRung rung:css ;
+  motion:reducedMotionSource "platform" ;
+  motion:owesStillVersion false ;
+  sh:description "Starts when the element arrives. One state change from absent to present, so it sits on rung 1 until something in it asks for more"@en .
+
+tgroup:interaction a motion:MotionTriggerGroup ; sh:order 20 ;
+  sh:name "Interaction"@en ;
+  motion:groupToken "hover-press-focus" ;
+  motion:floorRung rung:css ;
+  motion:reducedMotionSource "platform" ;
+  motion:owesStillVersion false ;
+  sh:description "Starts when a person touches it. The canonical rung-1 case, and the one most likely to escalate, because a gesture that should feel thrown needs the runtime"@en .
+
+tgroup:scroll a motion:MotionTriggerGroup ; sh:order 30 ;
+  sh:name "On scroll"@en ;
+  motion:groupToken "scroll-position" ;
+  motion:floorRung rung:css-plus ;
+  motion:reducedMotionSource "authored" ;
+  motion:owesStillVersion true ;
+  sh:description "Progress is tied to the scroll position, so it needs a timeline and lands on rung 2. It owes a still version at every rung: the reader's own scrolling drives it, and no preference stops a timeline that is only reading a position"@en .
+
+tgroup:between a motion:MotionTriggerGroup ; sh:order 40 ;
+  sh:name "Between states"@en ;
+  motion:groupToken "variant-changes" ;
+  motion:floorRung rung:css-plus ;
+  motion:reducedMotionSource "platform" ;
+  motion:owesStillVersion false ;
+  sh:description "Starts when the variant does. Naming the shared element is a view transition, which is rung 2, and the platform still cancels it"@en .
+
+tgroup:continuous a motion:MotionTriggerGroup ; sh:order 50 ;
+  sh:name "Continuous"@en ;
+  motion:groupToken "always-or-loop" ;
+  motion:floorRung rung:css-plus ;
+  motion:reducedMotionSource "authored" ;
+  motion:owesStillVersion true ;
+  sh:description "Starts by itself and does not stop. A loop is more than two steps, so it is rung 2, and it owes a still version because there is no end state it arrives at on its own"@en .
+
+# ══ THE THRESHOLDS THAT FORCE THE NEXT RUNG ════════════════════════════════════
+# `thr:one-property-one-state-change` matches anything and forces rung 1,
+# which makes the ladder total: a motion that asks for nothing special stays
+# in CSS rather than falling through to no rung at all.
+
+thr:interruptible-mid-flight a motion:MotionThreshold ; sh:order 1 ;
+  motion:forcesRung rung:runtime ;
+  motion:testSignature "interruptible" ;
+  dcterms:replaces <https://id.linked.cm/motion/threshold/interruptible-mid-flight> ;
+  sh:description "A CSS transition restarts from its current computed value; a spring carries velocity. Reversible halfway means the runtime"@en .
+
+thr:gesture-driven a motion:MotionThreshold ; sh:order 2 ;
+  motion:forcesRung rung:runtime ;
+  motion:testSignature "gestureDriven" ;
+  dcterms:replaces <https://id.linked.cm/motion/threshold/gesture-driven> ;
+  sh:description "Drag position and release velocity are inputs CSS cannot read. Anything that should feel thrown rather than played needs the runtime"@en .
+
+thr:layout-change-between-trees a motion:MotionThreshold ; sh:order 3 ;
+  motion:forcesRung rung:runtime ;
+  motion:testSignature "crossTreeLayout" ;
+  dcterms:replaces <https://id.linked.cm/motion/threshold/layout-change-between-trees> ;
+  sh:description "Animating from one layout to a different one requires measuring both. A view transition covers the simple case; anything conditional needs projection"@en .
+
+thr:more-than-two-steps a motion:MotionThreshold ; sh:order 4 ;
+  motion:forcesRung rung:css-plus ;
+  motion:testSignature "steps > 2" ;
+  dcterms:replaces <https://id.linked.cm/motion/threshold/more-than-two-steps> ;
+  sh:description "A transition has a start and an end. A third keyframe is the honest signal to declare an animation instead of stacking transitions"@en .
+
+thr:progress-tied-to-scroll a motion:MotionThreshold ; sh:order 5 ;
+  motion:forcesRung rung:css-plus ;
+  motion:testSignature "scrollDriven" ;
+  dcterms:replaces <https://id.linked.cm/motion/threshold/progress-tied-to-scroll> ;
+  sh:description "scroll-timeline expresses this declaratively where supported. The editor states the emitted fallback rather than silently choosing one"@en .
+
+thr:one-property-one-state-change a motion:MotionThreshold ; sh:order 6 ;
+  motion:forcesRung rung:css ;
+  motion:testSignature "anything else" ;
+  dcterms:replaces <https://id.linked.cm/motion/threshold/one-property-one-state-change> ;
+  sh:description "Stay in CSS. Reaching for a runtime here costs bundle size and takes the platform's reduced-motion handling away from you"@en .
+
+# ══ THE PUBLISH GATE ═══════════════════════════════════════════════════════════
+# A still version is CONFIRMED, never generated behind someone's back. A
+# host may offer a generated cross-fade, but publish stays blocked while the
+# offer is outstanding: an unconfirmed fallback is a suggestion and a
+# published one is a promise. The refusal is composed from what is declared
+# here; no sentence about a specific motion is stored anywhere.
+
+gate:still-version a motion:PublishGate ;
+  sh:name "Still version"@en ;
+  motion:blocksPublish true ;
+  motion:dischargedBy "confirm-declared-fallback" ;
+  motion:owedWhen "reducedMotionSource = authored, on the trigger group or on the rung it lands at" ;
+  dcterms:replaces <https://id.linked.cm/motion/publish-gate/still-version> ;
+  sh:description "Publish is blocked until a declared fallback is confirmed for every motion that owes a still version. A missing branch is an incomplete declaration, not a preference"@en .
+
+# ══ SHAPES ═════════════════════════════════════════════════════════════════════
+
+mshape:MotionRungShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionRungShape> ;
+  sh:targetClass motion:MotionRung ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:runsAs ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:reducedMotionSource ; sh:in ( "platform" "authored" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:owesStillVersion ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:description ; sh:datatype rdf:langString ; sh:maxCount 1 ] .
+
+mshape:MotionTriggerGroupShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionTriggerGroupShape> ;
+  sh:targetClass motion:MotionTriggerGroup ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:groupToken ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:floorRung ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:reducedMotionSource ; sh:in ( "platform" "authored" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:owesStillVersion ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:providedBy ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:description ; sh:datatype rdf:langString ; sh:maxCount 1 ] .
+
+mshape:MotionThresholdShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionThresholdShape> ;
+  sh:targetClass motion:MotionThreshold ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:forcesRung ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:testSignature ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:description ; sh:datatype rdf:langString ; sh:maxCount 1 ] .
+
+mshape:PublishGateShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#PublishGateShape> ;
+  sh:targetClass motion:PublishGate ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:blocksPublish ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:dischargedBy ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:owedWhen ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:description ; sh:datatype rdf:langString ; sh:maxCount 1 ] .
+
+# Earlier Linked instance IRIs (dcterms:replaces).
+<https://linked.cm/ont/motion/trigger-group/between> dcterms:replaces <https://id.linked.cm/motion/trigger-group/between> .
+<https://linked.cm/ont/motion/trigger-group/continuous> dcterms:replaces <https://id.linked.cm/motion/trigger-group/continuous> .
+<https://linked.cm/ont/motion/trigger-group/entrance> dcterms:replaces <https://id.linked.cm/motion/trigger-group/entrance> .
+<https://linked.cm/ont/motion/trigger-group/interaction> dcterms:replaces <https://id.linked.cm/motion/trigger-group/interaction> .
+<https://linked.cm/ont/motion/trigger-group/scroll> dcterms:replaces <https://id.linked.cm/motion/trigger-group/scroll> .

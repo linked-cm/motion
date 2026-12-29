@@ -1,0 +1,419 @@
+@prefix mshape: <https://linked.cm/shape/motion/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix motion: <https://linked.cm/ont/motion/> .
+@prefix rung: <https://linked.cm/ont/motion/rung/> .
+@prefix mcap: <https://linked.cm/ont/motion/capability/> .
+@prefix mruntime: <https://linked.cm/ont/motion/runtime/> .
+@prefix msetting: <https://linked.cm/ont/motion/setting/> .
+@prefix edit: <https://linked.cm/ont/editing/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Motion runtimes — what plays a motion CSS cannot. Read by
+# `src/runtimeVocabulary.ts` and `src/runtimeSetting.ts`.
+#
+# The motion record never names a runtime. A host reads what a motion NEEDS
+# (a capability) and the rung each capability can be met at; a motion whose
+# needs no CSS rung meets lands on rung 3 and is handed across the adapter
+# contract (`src/runtimeContract.ts`) to a declared runtime that covers every
+# need (`runtimesCovering`). Which runtime a project USES, and which a host
+# may add to a project, is the host's policy, joined on the runtime IRI; it
+# is not declared here.
+#
+#   - A CAPABILITY (`motion:MotionCapability`): one thing a motion may need
+#     (interruptible, gesture-velocity, layout-projection, sequencing,
+#     scroll-linked, svg-path, pointer-follow, viewport-start, and the four
+#     3D ones). Where a CSS rung can meet it, `motion:cssRung` names that
+#     rung; otherwise only a runtime can. The 3D capabilities meet no CSS
+#     rung and their reduced motion is authored, so each owes a still
+#     version.
+#   - A RUNTIME (`motion:MotionRuntime`): its name (and, where the name
+#     carries more than a person needs in a short place, `motion:shortName`),
+#     an adapter's facts — the
+#     capabilities it covers, its cost on the page in KB (`motion:bundleKb`,
+#     as its own guard measures it; and `motion:transferKb`, what the page
+#     downloads, measured the same way for every runtime that has one so
+#     two runtimes can be compared), how it handles
+#     reduced motion, its licence, and how to find it in a project
+#     (`motion:detectPackage`, `motion:detectImport`, and what an import says
+#     the project needs, `motion:importNeeds`). Each says how it is PLAYED,
+#     exactly one way: written into each page (`motion:generatedPerPage`,
+#     this package's own runtime), an adapter module at a declared entry
+#     (`motion:adapterEntry`, a package's), or no adapter yet
+#     (`motion:noAdapterYet`, with why). A runtime with no adapter is
+#     DETECTION ONLY: zero bundle, never chosen to play anything.
+#   - THE SETTING (`motion:MotionRuntimeSetting`, an `edit:Setting` in the
+#     open editing vocabulary): `motion.runtime`, the project's runtime by
+#     IRI, lockable, resolved by the host's settings cascade through the
+#     levels it names. Its strictest value is this package's runtime, so a
+#     level that cannot be read still plays. A host adds its own level and
+#     its default. Never written into the motion record.
+#
+# Optional adapters are added one at a time under `./adapters/<system>`,
+# each with its library as an optional peer and its facts held to these
+# shapes. The first is Motion's (`./adapters/motion`).
+
+# ══ CAPABILITIES ══════════════════════════════════════════════════════════════
+
+mcap:interruptible a motion:MotionCapability ; sh:order 1 ;
+  sh:name "Interruptible"@en ;
+  sh:description "Reversible halfway, carrying velocity rather than restarting"@en .
+mcap:gesture-velocity a motion:MotionCapability ; sh:order 2 ;
+  sh:name "Gesture velocity"@en ;
+  sh:description "A drag hands its release velocity to a spring"@en .
+mcap:layout-projection a motion:MotionCapability ; sh:order 3 ;
+  sh:name "Layout projection"@en ;
+  sh:description "Animating between two different layouts by measuring both"@en .
+mcap:sequencing a motion:MotionCapability ; sh:order 4 ;
+  sh:name "Sequencing"@en ;
+  sh:description "Steps and staggers in order. Delays are CSS; a sequence that waits on another motion is not"@en ;
+  motion:cssRung rung:css .
+mcap:scroll-linked a motion:MotionCapability ; sh:order 5 ;
+  sh:name "Scroll-linked"@en ;
+  sh:description "Progress tied to the scroll position: a scroll timeline where the browser has one"@en ;
+  motion:cssRung rung:css-plus .
+mcap:svg-path a motion:MotionCapability ; sh:order 6 ;
+  sh:name "SVG path"@en ;
+  sh:description "Morphing or following an SVG path"@en .
+mcap:pointer-follow a motion:MotionCapability ; sh:order 7 ;
+  sh:name "Pointer follow"@en ;
+  sh:description "Follows the pointer with a lag. CSS cannot read where the pointer is"@en .
+mcap:viewport-start a motion:MotionCapability ; sh:order 8 ;
+  sh:name "Start in view"@en ;
+  sh:description "Plays on the clock once its element enters the viewport. CSS cannot see the viewport on the clock"@en .
+
+# ── 3D (§7.9.4) ───────────────────────────────────────────────────────────────
+mcap:scene-3d-property a motion:MotionCapability ; sh:order 9 ;
+  sh:name "Scene property"@en ;
+  sh:description "Moves a 3D scene node's position, rotation, scale or a material uniform"@en ;
+  motion:reducedMotionSource "authored" ; motion:owesStillVersion true .
+mcap:camera-rig a motion:MotionCapability ; sh:order 10 ;
+  sh:name "Camera rig"@en ;
+  sh:description "Moves the camera through a scene along a rig or path"@en ;
+  motion:reducedMotionSource "authored" ; motion:owesStillVersion true .
+mcap:skeletal-clip a motion:MotionCapability ; sh:order 11 ;
+  sh:name "Skeletal clip"@en ;
+  sh:description "Plays a rigged model's animation clip, blending between clips"@en ;
+  motion:reducedMotionSource "authored" ; motion:owesStillVersion true .
+mcap:morph-target a motion:MotionCapability ; sh:order 12 ;
+  sh:name "Morph target"@en ;
+  sh:description "Blends a mesh between its morph targets by weight"@en ;
+  motion:reducedMotionSource "authored" ; motion:owesStillVersion true .
+
+# ══ RUNTIMES ══════════════════════════════════════════════════════════════════
+
+# This package's own: the per-page Web Animations script (`./runtime`), which
+# nothing has to install. Its size is the generated script's code,
+# unminified, with every kind it plays (`tests/runtimeSize.test.ts` holds it
+# under this).
+#
+# Its transfer size is measured the way the Motion adapter's is: the page
+# script for every kind it plays (without the page's data), bundled and
+# minified with esbuild 0.28.2 (`--bundle --minify --format=esm
+# --platform=browser`), then gzipped at level 9 (Node's zlib,
+# `tests/transferSize.test.ts`): 3,135 bytes minified, 1,560 bytes gzipped
+# (1.52 KB, declared rounded up).
+mruntime:web-animations a motion:MotionRuntime ; sh:order 1 ;
+  sh:name "Web Animations runtime"@en ;
+  motion:capability mcap:sequencing , mcap:scroll-linked , mcap:pointer-follow , mcap:viewport-start ;
+  # 6 since 7b: one shared viewport observer, the re-install on a
+  # reduced-motion change and the inline scroll axis.
+  motion:bundleKb 6 ;
+  motion:transferKb 1.6 ;
+  motion:reducedMotionHandling "Reads prefers-reduced-motion and the preview's reduced-motion flag, and plays each motion's declared reduced behaviour"@en ;
+  motion:licence "MIT" ;
+  motion:generatedPerPage true .
+
+# ── Adapters (`./adapters/<system>`): a library's adapter, an optional peer ──
+
+# Motion (motion.dev; also published as `framer-motion`, MIT), played by
+# `./adapters/motion` through its vanilla DOM API. Its capabilities are what
+# the adapter plays and its tests hold, not all the library can do: keyed
+# frames on every start, staggered and looped, the pointer follower, and the
+# change between two layouts (layout projection), which this package's
+# runtime cannot play. Gesture velocity, interruptible springs and SVG paths
+# are the library's but not the adapter's, so a project needing them is
+# still told nothing covers them.
+#
+# Its size is measured, not guessed: the page script for every kind it plays
+# (without the page's data) bundled and minified with esbuild 0.28.2
+# (`--bundle --minify --format=esm --platform=browser`) against
+# framer-motion 13.5.1 / motion-dom 13.5.1: 113,980 bytes, 111.3 KB (38.2 KB
+# gzipped by the gzip tool; 39,231 bytes, 38.3 KB, with Node's zlib at
+# level 9, which is how `motion:transferKb` measures every runtime). A page
+# imports only what its motions use: keyed frames on load
+# alone are 59.3 KB, every kind but a layout change 66.7 KB
+# (`tests/motionAdapterSize.test.ts` re-measures it where the library is on
+# disk, and holds the script to the names measured everywhere).
+mruntime:motion a motion:MotionRuntime ; sh:order 10 ;
+  sh:name "Motion (formerly Framer Motion)"@en ;
+  motion:shortName "Motion"@en ;
+  motion:capability mcap:sequencing , mcap:scroll-linked , mcap:pointer-follow , mcap:viewport-start , mcap:layout-projection ;
+  motion:bundleKb 111.4 ;
+  motion:transferKb 38.4 ;
+  motion:reducedMotionHandling "Reads prefers-reduced-motion and the preview's reduced-motion flag, and plays each motion's declared reduced behaviour; a change between two layouts lands at once"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "motion" , "framer-motion" , "motion-dom" ;
+  motion:detectImport "motion" , "motion/react" , "motion/mini" , "framer-motion" , "framer-motion/dom" , "motion-dom" ;
+  motion:importNeeds [ a motion:ImportNeed ; motion:importPattern "LayoutGroup" ; motion:capability mcap:layout-projection ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "animateLayout" ; motion:capability mcap:layout-projection ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "useScroll" ; motion:capability mcap:scroll-linked ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "useInView" ; motion:capability mcap:viewport-start ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "useDragControls" ; motion:capability mcap:gesture-velocity ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "useSpring" ; motion:capability mcap:interruptible ] ;
+  motion:adapterEntry "@linked.cm/motion/adapters/motion" .
+
+# ── Detection only (§7.9.4): known libraries, no adapter until measured ──────
+# Facts only: what each library can do, its licence, and how a project that
+# uses it is found. Zero bundle, because no adapter ships yet; never
+# chosen to play a motion. The capabilities are the library's own, so the
+# project scan can say which of a project's needs one would meet.
+
+mruntime:gsap a motion:MotionRuntime ; sh:order 11 ;
+  sh:name "GSAP"@en ;
+  motion:capability mcap:interruptible , mcap:gesture-velocity , mcap:layout-projection , mcap:sequencing ,
+                  mcap:scroll-linked , mcap:svg-path , mcap:pointer-follow , mcap:viewport-start ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Leaves reduced motion to the author (gsap.matchMedia with prefers-reduced-motion)"@en ;
+  # Free, plugins included, since 2025, but under GreenSock's own standard
+  # licence, not an open-source one: it may not be used in a tool that
+  # competes with Webflow's visual animation builder. That matters to any
+  # host that adds motion for its users, so it is spelled out.
+  motion:licence "GSAP Standard No Charge License (proprietary; no use in a competing visual animation builder)" ;
+  motion:detectPackage "gsap" , "@gsap/react" ;
+  motion:detectImport "gsap" , "gsap/ScrollTrigger" , "gsap/Flip" , "gsap/Observer" , "gsap/MorphSVGPlugin" , "@gsap/react" ;
+  motion:importNeeds [ a motion:ImportNeed ; motion:importPattern "gsap/ScrollTrigger" ; motion:capability mcap:scroll-linked ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "gsap/Flip" ; motion:capability mcap:layout-projection ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "gsap/Observer" ; motion:capability mcap:gesture-velocity ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "gsap/MorphSVGPlugin" ; motion:capability mcap:svg-path ] ;
+  motion:noAdapterYet "No adapter yet: measured first, by the project scan; its licence is checked before one is written"@en .
+
+mruntime:react-spring-web a motion:MotionRuntime ; sh:order 12 ;
+  sh:name "React Spring (web)"@en ;
+  motion:capability mcap:interruptible , mcap:sequencing , mcap:pointer-follow , mcap:viewport-start , mcap:scroll-linked ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Reads prefers-reduced-motion (useReducedMotion, Globals.assign skipAnimation); the still version is the author's"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "@react-spring/web" ;
+  motion:detectImport "@react-spring/web" ;
+  motion:importNeeds [ a motion:ImportNeed ; motion:importPattern "useScroll" ; motion:capability mcap:scroll-linked ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "useChain" ; motion:capability mcap:sequencing ] ;
+  motion:noAdapterYet "No adapter yet: measured first, by the project scan"@en .
+
+mruntime:react-spring-three a motion:MotionRuntime ; sh:order 13 ;
+  sh:name "React Spring (three)"@en ;
+  motion:capability mcap:interruptible , mcap:sequencing , mcap:scene-3d-property , mcap:camera-rig ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Leaves reduced motion to the author; a scene's still version is authored"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "@react-spring/three" ;
+  motion:detectImport "@react-spring/three" ;
+  motion:importNeeds [ a motion:ImportNeed ; motion:importPattern "@react-spring/three" ; motion:capability mcap:scene-3d-property ] ;
+  motion:noAdapterYet "No adapter yet: measured first, by the project scan"@en .
+
+mruntime:three a motion:MotionRuntime ; sh:order 14 ;
+  sh:name "three.js animation (AnimationMixer, drei)"@en ; motion:shortName "three.js"@en ;
+  motion:capability mcap:scene-3d-property , mcap:camera-rig , mcap:skeletal-clip , mcap:morph-target , mcap:sequencing ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Leaves reduced motion to the author; a scene's still version is authored"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "three" , "@react-three/drei" ;
+  motion:detectImport "three" , "AnimationMixer" , "@react-three/drei" , "useAnimations" , "CameraControls" ;
+  motion:importNeeds [ a motion:ImportNeed ; motion:importPattern "AnimationMixer" ; motion:capability mcap:skeletal-clip ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "useAnimations" ; motion:capability mcap:skeletal-clip ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "morphTargetInfluences" ; motion:capability mcap:morph-target ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "CameraControls" ; motion:capability mcap:camera-rig ] ;
+  motion:noAdapterYet "No adapter yet: measured first, by the project scan"@en .
+
+mruntime:theatre a motion:MotionRuntime ; sh:order 15 ;
+  sh:name "Theatre.js"@en ;
+  motion:capability mcap:sequencing , mcap:scene-3d-property , mcap:camera-rig , mcap:interruptible ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Leaves reduced motion to the author; a sequence's still version is authored"@en ;
+  # @theatre/core and @theatre/r3f are Apache-2.0; the editor, @theatre/studio,
+  # is AGPL-3.0, so only the player side may ship on a page.
+  motion:licence "Apache-2.0 (@theatre/core, @theatre/r3f; @theatre/studio is AGPL-3.0)" ;
+  motion:detectPackage "@theatre/core" , "@theatre/r3f" ;
+  motion:detectImport "@theatre/core" , "@theatre/r3f" ;
+  motion:importNeeds [ a motion:ImportNeed ; motion:importPattern "@theatre/r3f" ; motion:capability mcap:scene-3d-property ] ,
+                   [ a motion:ImportNeed ; motion:importPattern "PerspectiveCamera" ; motion:capability mcap:camera-rig ] ;
+  motion:noAdapterYet "No adapter yet: measured first, by the project scan"@en .
+
+mruntime:rive a motion:MotionRuntime ; sh:order 16 ;
+  sh:name "Rive"@en ;
+  motion:capability mcap:interruptible , mcap:sequencing , mcap:pointer-follow ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Plays its own artboards; reduced motion is the author's state machine input"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "@rive-app/canvas" ;
+  motion:detectImport "@rive-app/canvas" ;
+  motion:noAdapterYet "No adapter yet: a Rive file plays itself, so an adapter would only start and still it"@en .
+
+mruntime:dotlottie a motion:MotionRuntime ; sh:order 17 ;
+  sh:name "dotLottie"@en ;
+  motion:capability mcap:sequencing , mcap:scroll-linked ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Plays its own files; reduced motion is the author's (pause, or a still frame)"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "@lottiefiles/dotlottie-web" ;
+  motion:detectImport "@lottiefiles/dotlottie-web" ;
+  motion:noAdapterYet "No adapter yet: a Lottie file plays itself, so an adapter would only start and still it"@en .
+
+# ── Detection only: the libraries a project's motion sites name (motion-sites.ttl) ──
+# Known libraries with no adapter: found in a project, never chosen to play.
+
+mruntime:lottie-web a motion:MotionRuntime ; sh:order 18 ;
+  sh:name "Lottie (lottie-web)"@en ; motion:shortName "Lottie"@en ;
+  motion:capability mcap:sequencing ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Plays its own files; reduced motion is the author's (pause, or a still frame)"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "lottie-web" ;
+  motion:detectImport "lottie-web" ;
+  motion:noAdapterYet "No adapter yet: a Lottie file plays itself, so an adapter would only start and still it"@en .
+
+mruntime:tsparticles a motion:MotionRuntime ; sh:order 19 ;
+  sh:name "tsParticles"@en ;
+  motion:capability mcap:pointer-follow ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Reads prefers-reduced-motion where its options say so (motion.reduce); otherwise the author's"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "@tsparticles/react" , "@tsparticles/slim" , "@tsparticles/engine" , "tsparticles" ;
+  motion:detectImport "@tsparticles/react" , "@tsparticles/slim" , "@tsparticles/engine" , "tsparticles" ;
+  motion:noAdapterYet "No adapter yet: it draws its own canvas"@en .
+
+mruntime:swiper a motion:MotionRuntime ; sh:order 20 ;
+  sh:name "Swiper"@en ;
+  motion:capability mcap:gesture-velocity , mcap:sequencing ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Leaves reduced motion to the author (autoplay and speed)"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "swiper" ;
+  motion:detectImport "swiper" , "swiper/react" , "swiper/modules" ;
+  motion:noAdapterYet "No adapter yet: a carousel plays its own slides"@en .
+
+mruntime:lenis a motion:MotionRuntime ; sh:order 21 ;
+  sh:name "Lenis"@en ;
+  motion:capability mcap:scroll-linked ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Leaves reduced motion to the author (turn smoothing off)"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "lenis" , "@studio-freight/lenis" ;
+  motion:detectImport "lenis" , "lenis/react" , "@studio-freight/lenis" ;
+  motion:noAdapterYet "No adapter yet: it smooths the page's own scroll"@en .
+
+mruntime:animejs a motion:MotionRuntime ; sh:order 22 ;
+  sh:name "anime.js"@en ;
+  motion:capability mcap:sequencing , mcap:svg-path , mcap:interruptible ;
+  motion:bundleKb 0 ;
+  motion:reducedMotionHandling "Leaves reduced motion to the author"@en ;
+  motion:licence "MIT" ;
+  motion:detectPackage "animejs" ;
+  motion:detectImport "animejs" ;
+  motion:noAdapterYet "No adapter yet: measured first, by the project scan"@en .
+
+# React Three Fiber draws three.js scenes; its frame hook is a three.js site.
+mruntime:three motion:detectPackage "@react-three/fiber" ;
+  motion:detectImport "@react-three/fiber" , "useFrame" .
+
+# ══ THE SETTING ═══════════════════════════════════════════════════════════════
+# `motion.runtime`: which runtime plays the project's rung-3 motion, for the
+# whole project. Declared in the open editing vocabulary (`edit:kind
+# edit:Setting`, its strictest end, whether a level may lock it, the levels
+# a project may set it at); the host's cascade resolves it, adding its own
+# level and default. A value is a runtime IRI; one the project has not
+# admitted, or one with no adapter (detection only), is refused with a
+# reason and the cascade falls back.
+
+msetting:runtime a motion:MotionRuntimeSetting ;
+  edit:kind edit:Setting ;
+  motion:settingKey "motion.runtime" ;
+  sh:name "Motion runtime"@en ;
+  sh:description "What plays the motion CSS cannot, for the whole project. A company may lock it"@en ;
+  edit:strictest mruntime:web-animations ;
+  edit:lockable true ;
+  edit:levels "company" , "project" , "app" , "draft" ;
+  dcterms:replaces <https://id.linked.cm/motion/setting/runtime> .
+
+# ══ EARLIER IRIs ══════════════════════════════════════════════════════════════
+
+mcap:interruptible dcterms:replaces <https://id.linked.cm/motion/capability/interruptible> .
+mcap:gesture-velocity dcterms:replaces <https://id.linked.cm/motion/capability/gesture-velocity> .
+mcap:layout-projection dcterms:replaces <https://id.linked.cm/motion/capability/layout-projection> .
+mcap:sequencing dcterms:replaces <https://id.linked.cm/motion/capability/sequencing> .
+mcap:scroll-linked dcterms:replaces <https://id.linked.cm/motion/capability/scroll-linked> .
+mcap:svg-path dcterms:replaces <https://id.linked.cm/motion/capability/svg-path> .
+mcap:pointer-follow dcterms:replaces <https://id.linked.cm/motion/capability/pointer-follow> .
+mcap:viewport-start dcterms:replaces <https://id.linked.cm/motion/capability/viewport-start> .
+mcap:scene-3d-property dcterms:replaces <https://id.linked.cm/motion/capability/scene-3d-property> .
+mcap:camera-rig dcterms:replaces <https://id.linked.cm/motion/capability/camera-rig> .
+mcap:skeletal-clip dcterms:replaces <https://id.linked.cm/motion/capability/skeletal-clip> .
+mcap:morph-target dcterms:replaces <https://id.linked.cm/motion/capability/morph-target> .
+mruntime:web-animations dcterms:replaces <https://id.linked.cm/motion/runtime/web-animations> .
+mruntime:motion dcterms:replaces <https://id.linked.cm/motion/runtime/motion> .
+mruntime:gsap dcterms:replaces <https://id.linked.cm/motion/runtime/gsap> .
+mruntime:react-spring-web dcterms:replaces <https://id.linked.cm/motion/runtime/react-spring-web> .
+mruntime:react-spring-three dcterms:replaces <https://id.linked.cm/motion/runtime/react-spring-three> .
+mruntime:three dcterms:replaces <https://id.linked.cm/motion/runtime/three> .
+mruntime:theatre dcterms:replaces <https://id.linked.cm/motion/runtime/theatre> .
+mruntime:rive dcterms:replaces <https://id.linked.cm/motion/runtime/rive> .
+mruntime:dotlottie dcterms:replaces <https://id.linked.cm/motion/runtime/dotlottie> .
+
+# ══ SHAPES ════════════════════════════════════════════════════════════════════
+
+mshape:MotionRuntimeSettingShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionRuntimeSettingShape> ;
+  sh:targetClass motion:MotionRuntimeSetting ;
+  sh:property [ sh:path edit:kind ; sh:in ( edit:Setting ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:settingKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path sh:description ; sh:datatype rdf:langString ; sh:maxCount 1 ] ;
+  sh:property [ sh:path edit:strictest ; sh:class motion:MotionRuntime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path edit:lockable ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path edit:levels ; sh:datatype xsd:string ; sh:minCount 1 ] .
+
+mshape:MotionCapabilityShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionCapabilityShape> ;
+  sh:targetClass motion:MotionCapability ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path sh:description ; sh:datatype rdf:langString ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:cssRung ; sh:class motion:MotionRung ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:reducedMotionSource ; sh:in ( "platform" "authored" ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:owesStillVersion ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
+
+# A runtime is played exactly one way — written into each page, an adapter
+# entry, or no adapter yet — and one not written into each page names the
+# package that finds it (the reader checks both).
+mshape:MotionRuntimeShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#MotionRuntimeShape> ;
+  sh:targetClass motion:MotionRuntime ;
+  sh:property [ sh:path sh:order ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path sh:name ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:shortName ; sh:datatype rdf:langString ] ;
+  sh:property [ sh:path motion:capability ; sh:class motion:MotionCapability ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:bundleKb ; sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:decimal ] ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:transferKb ; sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:decimal ] ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:reducedMotionHandling ; sh:datatype rdf:langString ; sh:minCount 1 ] ;
+  sh:property [ sh:path motion:licence ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:generatedPerPage ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:adapterEntry ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:noAdapterYet ; sh:datatype rdf:langString ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:declaredByPackage ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:detectPackage ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path motion:detectImport ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path motion:importNeeds ; sh:class motion:ImportNeed ] .
+
+mshape:ImportNeedShape a sh:NodeShape ;
+  dcterms:replaces <https://vocab.linked.cm/motion#ImportNeedShape> ;
+  sh:targetClass motion:ImportNeed ;
+  sh:property [ sh:path motion:importPattern ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path motion:capability ; sh:class motion:MotionCapability ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# Earlier Linked instance IRIs (dcterms:replaces).
+<https://linked.cm/ont/motion/runtime/animejs> dcterms:replaces <https://id.linked.cm/motion/runtime/animejs> .
+<https://linked.cm/ont/motion/runtime/lenis> dcterms:replaces <https://id.linked.cm/motion/runtime/lenis> .
+<https://linked.cm/ont/motion/runtime/lottie-web> dcterms:replaces <https://id.linked.cm/motion/runtime/lottie-web> .
+<https://linked.cm/ont/motion/runtime/swiper> dcterms:replaces <https://id.linked.cm/motion/runtime/swiper> .
+<https://linked.cm/ont/motion/runtime/tsparticles> dcterms:replaces <https://id.linked.cm/motion/runtime/tsparticles> .
