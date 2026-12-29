@@ -1,6 +1,6 @@
 {
   "name": "@linked.cm/motion",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "One motion path as Linked data: the motion record and its shapes, the three-rung ladder, the runtime-adapter contract and a small Web Animations runtime. CSS first; a runtime only where CSS cannot express the motion, and exactly one adapter per page.",
   "author": {
     "name": "Semantu"
